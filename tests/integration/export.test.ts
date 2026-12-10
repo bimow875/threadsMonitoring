@@ -30,6 +30,25 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
     return { host, cookie: `petugas_session=${session}` };
   }
 
+  it.each([
+    ["csv", "CSV"],
+    ["pdf", "PDF"],
+    ["ppt", "PPT"],
+    ["pptx", "PPTX"],
+    ["xlsx", "Excel XLSX"],
+    ["excel", "Excel"],
+    ["powerpoint", "PowerPoint"],
+    ["html", "HTML"],
+  ])("menolak ekspor format %s tanpa sesi petugas", async (format) => {
+    const req = new NextRequest(`${baseUrl}/api/export?format=${format}`, {
+      method: "GET",
+      headers: { host },
+    });
+    const res = await exportGet(req);
+    expect(res.status).toBe(401);
+    expect(prisma.mention.findMany).not.toHaveBeenCalled();
+  });
+
   it("menolak ekspor tanpa sesi petugas", async () => {
     const req = new NextRequest(`${baseUrl}/api/export?format=csv`, {
       method: "GET",

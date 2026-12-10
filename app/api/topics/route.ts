@@ -9,7 +9,19 @@ import { getThresholds, saveThresholds } from "@/lib/config/thresholds";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // Read-only topic names support the public Dashboard and Mention filters.
+  // Threshold configuration remains available only to authenticated officers.
+  const authError = await requireOfficer(req);
+  if (authError) {
+    const topics = await prisma.topic.findMany({
+      where: { aktif: true },
+      select: { nama: true },
+      orderBy: { nama: "asc" },
+    });
+    return NextResponse.json({ ok: true, topics });
+  }
+
   try {
     const [topics, thresholds] = await Promise.all([
       prisma.topic.findMany({

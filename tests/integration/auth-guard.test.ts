@@ -17,8 +17,9 @@ import {
   PATCH as mentionIdPatch,
   DELETE as mentionIdDelete,
 } from "@/app/api/mentions/[id]/route";
-import { POST as draftsPost } from "@/app/api/drafts/route";
-import { PATCH as alertsPatch } from "@/app/api/alerts/route";
+import { GET as draftsGet, POST as draftsPost } from "@/app/api/drafts/route";
+import { GET as alertsGet, PATCH as alertsPatch } from "@/app/api/alerts/route";
+import { GET as healthGet } from "@/app/api/health/route";
 import {
   POST as topicsPost,
   DELETE as topicsDelete,
@@ -143,6 +144,35 @@ describe("Audit Keamanan Sesi & Guard Terpusat requireOfficer (Tahap 1.5)", () =
       expect(check.allowed).toBe(false);
       expect(check.remaining).toBe(0);
       expect(check.retryAfterSeconds).toBeGreaterThan(0);
+    });
+  });
+
+  describe("Read API internal menolak pengunjung tanpa sesi petugas", () => {
+    it("GET /api/drafts menolak tanpa cookie", async () => {
+      const req = new NextRequest(`${baseUrl}/api/drafts`, {
+        method: "GET",
+        headers: { host },
+      });
+      const res = await draftsGet(req);
+      expect([401, 403]).toContain(res.status);
+    });
+
+    it("GET /api/alerts menolak tanpa cookie", async () => {
+      const req = new NextRequest(`${baseUrl}/api/alerts`, {
+        method: "GET",
+        headers: { host },
+      });
+      const res = await alertsGet(req);
+      expect([401, 403]).toContain(res.status);
+    });
+
+    it("GET /api/health menolak tanpa cookie", async () => {
+      const req = new NextRequest(`${baseUrl}/api/health`, {
+        method: "GET",
+        headers: { host },
+      });
+      const res = await healthGet(req);
+      expect([401, 403]).toContain(res.status);
     });
   });
 

@@ -10,6 +10,9 @@ import * as analysisService from "@/lib/analysis/service";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const authError = await requireOfficer(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const includeSample = searchParams.get("includeSample") !== "false";

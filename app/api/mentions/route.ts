@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
       const existing = await prisma.mention.findFirst({
         where: {
           AND: [
+            { status: { not: MentionStatus.DRAF } },
             sampleFilter,
             {
               OR: [
@@ -89,7 +90,9 @@ export async function GET(req: NextRequest) {
 
     const where: Record<string, unknown> = {
       // By default list only non-draft in regular mention list (drafts are in /draf)
-      status: status || { not: MentionStatus.DRAF },
+      status: status && status !== MentionStatus.DRAF
+        ? status
+        : { not: MentionStatus.DRAF },
       ...(includeSample
         ? {}
         : { sumberInput: { not: InputSourceType.CONTOH } }),
@@ -114,8 +117,8 @@ export async function GET(req: NextRequest) {
 
     if (idParam) {
       where.id = idParam;
-      // Bila mencari entri spesifik via id, abaikan batasan tanggal dan status draf agar entri lama selalu ditemukan
-      delete where.status;
+      // Pencarian ID publik tetap mengecualikan DRAF; hanya filter tanggal yang diabaikan.
+      // Data DRAF hanya tersedia melalui endpoint petugas /api/drafts.
       delete where.tanggalDitemukan;
     }
 

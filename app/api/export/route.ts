@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireOfficer } from "@/lib/auth/session";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { MentionStatus, InputSourceType } from "@prisma/client";
@@ -10,6 +11,9 @@ import { generatePptxReport, MentionExportData } from "@/lib/export/pptx";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const authError = await requireOfficer(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const format = (searchParams.get("format") || "csv").toLowerCase();

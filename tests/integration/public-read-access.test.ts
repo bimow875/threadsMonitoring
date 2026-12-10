@@ -33,7 +33,7 @@ describe("Public read access boundary", () => {
     (prisma.mention.findMany as any).mockResolvedValue([]);
     (prisma.mention.findFirst as any).mockResolvedValue(null);
     (prisma.topic.findMany as any).mockResolvedValue([
-      { nama: "KPR", aktif: true },
+      { nama: "KPR" },
     ]);
   });
 
@@ -47,7 +47,7 @@ describe("Public read access boundary", () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.topics).toEqual([{ nama: "KPR", aktif: true }]);
+    expect(body.topics).toEqual([{ nama: "KPR" }]);
     expect(body.thresholds).toBeUndefined();
     expect(prisma.topic.findMany).toHaveBeenCalledWith({
       where: { aktif: true },

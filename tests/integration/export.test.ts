@@ -14,6 +14,7 @@ vi.mock("@/lib/prisma", () => {
 
 import { prisma } from "@/lib/prisma";
 import { GET as exportGet } from "@/app/api/export/route";
+import { createSignedSessionToken } from "@/lib/auth/session";
 
 describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
   const host = "localhost:3000";
@@ -21,6 +22,22 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.SESSION_SECRET = "test-session-secret-for-export-tests-32chars";
+  });
+
+  function officerHeaders() {
+    const session = createSignedSessionToken();
+    return { host, cookie: `petugas_session=${session}` };
+  }
+
+  it("menolak ekspor tanpa sesi petugas", async () => {
+    const req = new NextRequest(`${baseUrl}/api/export?format=csv`, {
+      method: "GET",
+      headers: { host },
+    });
+    const res = await exportGet(req);
+    expect(res.status).toBe(401);
+    expect(prisma.mention.findMany).not.toHaveBeenCalled();
   });
 
   it("ekspor CSV tidak memuat status DRAF, dan data CONTOH ditandai jelas", async () => {
@@ -59,7 +76,7 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
       `${baseUrl}/api/export?format=csv&includeSample=true`,
       {
         method: "GET",
-        headers: { host },
+        headers: officerHeaders(),
       }
     );
 
@@ -104,7 +121,7 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
 
     const req = new NextRequest(`${baseUrl}/api/export?format=xlsx`, {
       method: "GET",
-      headers: { host },
+      headers: officerHeaders(),
     });
 
     const res = await exportGet(req);
@@ -154,7 +171,7 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
       `${baseUrl}/api/export?format=pdf&includeSample=true&topik=Semua`,
       {
         method: "GET",
-        headers: { host },
+        headers: officerHeaders(),
       }
     );
 
@@ -239,7 +256,7 @@ describe("Validasi Ekspor Laporan (FR-17, AC-08, Tahap 1.7)", () => {
       `${baseUrl}/api/export?format=pdf&topik=%3Cscript%3Ealert(%27param%27)%3C/script%3E`,
       {
         method: "GET",
-        headers: { host },
+        headers: officerHeaders(),
       }
     );
 
